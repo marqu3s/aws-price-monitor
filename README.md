@@ -27,7 +27,7 @@ python3 -m venv .venv
 source .venv/bin/activate
 
 # Instalar dependencias
-pip install selenium python-dotenv beautifulsoup4
+pip install -r requirements.txt
 ```
 
 ## Configuracao
@@ -107,6 +107,7 @@ O script ira:
 amz-price-monitor/
 ├── config.json      # Produtos para monitorar
 ├── .env             # Variaveis de ambiente
+├── requirements.txt # Dependencias Python
 ├── monitor_all.py   # Script principal
 ├── scraper.py       # Modulo de scraping
 └── README.md        # Este arquivo
