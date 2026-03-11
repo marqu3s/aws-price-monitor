@@ -1,23 +1,26 @@
 [
   {
+    "enabled": true,
     "url": "https://www.amazon.com.br/Snickers-Chocolate-Dark-42g/dp/B09W948ZPM",
     "target_price": 3,
     "name": "Snickers Dark"
   },
   {
+    "enabled": false,
     "url": "https://www.amazon.com.br/Licor-Cointreau-Sabor-fino-Laranja/dp/B002VPUPMA",
     "target_price": 100,
     "name": "Cointreau"
   },
   {
+    "enabled": false,
     "url": "https://www.amazon.com.br/Tequila-Jose-Cuervo-Ouro-750/dp/B001TZ8STU",
     "target_price": 120,
     "name": "Tequila Jose Cuervo Gold"
   },
   {
+    "enabled": false,
     "url": "https://www.amazon.com.br/gp/product/B09M2B14V7",
     "target_price": 80,
     "name": "YoPro Chocolate 15g"
   }
-
 ]

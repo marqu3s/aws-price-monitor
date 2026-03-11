@@ -1,6 +1,8 @@
 import json
+import sys
 import time
 import os
+from datetime import datetime
 from dotenv import load_dotenv
 
 from scraper import AmazonPriceScraper, EmailNotifier, PriceMonitor
@@ -10,11 +12,18 @@ load_dotenv()
 
 def load_products(config_file: str = 'config.json'):
     with open(config_file, 'r') as f:
-        return json.load(f)
+        products = json.load(f)
+    return [p for p in products if p.get('enabled', True)]
 
 
 def monitor_all():
     products = load_products()
+    
+    separator = "=" * 60
+    print(f"\n{separator}")
+    print(f" INICIO - {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+    print(f"{separator}\n")
+    sys.stdout.flush()
     
     chromium_path = os.getenv('CHROMIUM_PATH', '/usr/bin/chromium-browser')
     chromedriver_path = os.getenv('CHROMEDRIVER_PATH', '/usr/bin/chromedriver')
@@ -61,6 +70,9 @@ def monitor_all():
     
     alerts = [r for r in results if r['below_target']]
     print(f"\n{len(alerts)} produto(s) abaixo do preco alvo!")
+    print(f"\n{separator}")
+    print(f" FIM - {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+    print(f"{separator}\n")
 
 
 if __name__ == '__main__':

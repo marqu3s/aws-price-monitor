@@ -1,5 +1,6 @@
 import re
 import os
+import sys
 import smtplib
 import logging
 from email.mime.text import MIMEText
@@ -15,7 +16,8 @@ from bs4 import BeautifulSoup
 
 logging.basicConfig(
     level=logging.INFO,
-    format='%(asctime)s - %(levelname)s - %(message)s'
+    format='%(asctime)s - %(levelname)s - %(message)s',
+    stream=sys.stdout
 )
 logger = logging.getLogger(__name__)
 
@@ -69,6 +71,13 @@ class AmazonPriceScraper:
                 match = re.search(r'[\d.,]+', price_text.replace(',', '.'))
                 if match:
                     price = float(match.group().replace(',', ''))
+                    
+                    fraction_elem = soup.find('span', class_='a-price-fraction')
+                    if fraction_elem:
+                        fraction_text = fraction_elem.get_text().strip()
+                        if fraction_text:
+                            price += float(fraction_text) / 100
+                    
                     logger.info(f"Price found: {price:.2f}")
                     return price
             
