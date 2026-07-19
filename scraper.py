@@ -47,43 +47,84 @@ class AmazonPriceScraper:
     def _is_captcha_page(self, soup: BeautifulSoup) -> bool:
         return soup.find('form', attrs={'name': 'validateCaptcha'}) is not None
 
+    @staticmethod
+    def _parse_brl_amount(text: str) -> Optional[float]:
+        """Parse a Brazilian-formatted amount (e.g. 'R$ 1.234,56') into a float."""
+        match = re.search(r'[\d.,]+', text)
+        if not match:
+            return None
+        number = match.group()
+        if ',' in number:
+            # '.' is the thousands separator, ',' is the decimal separator
+            number = number.replace('.', '').replace(',', '.')
+        try:
+            return float(number)
+        except ValueError:
+            return None
+
+    @staticmethod
+    def _find_price_container(soup: BeautifulSoup):
+        """Find the current price block, skipping strikethrough/list-price ones."""
+        for elem in soup.find_all('span', class_='a-price'):
+            classes = elem.get('class', [])
+            if 'a-text-price' in classes:
+                continue
+            if elem.get('data-a-strike') == 'true':
+                continue
+            return elem
+        return None
+
+    def _extract_price(self, soup: BeautifulSoup) -> Optional[float]:
+        price_container = self._find_price_container(soup)
+        if price_container:
+            offscreen = price_container.find('span', class_='a-offscreen')
+            if offscreen and offscreen.get_text(strip=True):
+                price = self._parse_brl_amount(offscreen.get_text())
+                if price is not None:
+                    return price
+
+            whole_elem = price_container.find('span', class_='a-price-whole')
+            if whole_elem:
+                whole_text = re.sub(r'\D', '', whole_elem.get_text())
+                if whole_text:
+                    price = float(whole_text)
+                    fraction_elem = price_container.find('span', class_='a-price-fraction')
+                    if fraction_elem:
+                        fraction_text = re.sub(r'\D', '', fraction_elem.get_text())
+                        if fraction_text:
+                            price += float(fraction_text) / 100
+                    return price
+
+        for elem in (
+            soup.find('span', id='priceblock_ourprice'),
+            soup.find('span', id='priceblock_dealprice'),
+        ):
+            if elem:
+                price = self._parse_brl_amount(elem.get_text())
+                if price is not None:
+                    return price
+
+        return None
+
     def get_price(self, url: str) -> Optional[float]:
         try:
             self.driver.get(url)
             self.wait.until(lambda d: d.execute_script('return document.readyState') == 'complete')
-            
+
             soup = BeautifulSoup(self.driver.page_source, 'html.parser')
-            
+
             if self._is_captcha_page(soup):
                 logger.error("CAPTCHA blocked")
                 return None
-            
-            price_elem = (
-                soup.find('span', class_='a-price-whole') or
-                soup.find('span', id='priceblock_ourprice') or
-                soup.find('span', id='priceblock_dealprice') or
-                soup.find('span', class_='a-price') or
-                soup.find('div', class_='a-price-whole')
-            )
-            
-            if price_elem:
-                price_text = price_elem.get_text()
-                match = re.search(r'[\d.,]+', price_text.replace(',', '.'))
-                if match:
-                    price = float(match.group().replace(',', ''))
-                    
-                    fraction_elem = soup.find('span', class_='a-price-fraction')
-                    if fraction_elem:
-                        fraction_text = fraction_elem.get_text().strip()
-                        if fraction_text:
-                            price += float(fraction_text) / 100
-                    
-                    logger.info(f"Price found: {price:.2f}")
-                    return price
-            
+
+            price = self._extract_price(soup)
+            if price is not None:
+                logger.info(f"Price found: {price:.2f}")
+                return price
+
             logger.warning(f"Price not found for URL: {url}")
             return None
-            
+
         except Exception as e:
             logger.error(f"Error getting price: {e}")
             return None

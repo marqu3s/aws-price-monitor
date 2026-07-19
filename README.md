@@ -110,8 +110,21 @@ amz-price-monitor/
 ├── requirements.txt # Dependencias Python
 ├── monitor_all.py   # Script principal
 ├── scraper.py       # Modulo de scraping
+├── tests/           # Testes automatizados
 └── README.md        # Este arquivo
 ```
+
+## Testes
+
+```bash
+# Instalar dependencias de desenvolvimento (inclui pytest)
+pip install -r requirements-dev.txt
+
+# Rodar a suite de testes
+pytest
+```
+
+Os testes cobrem a extracao de precos, envio de email e a logica de comparacao com o preco alvo, usando o driver do Selenium mockado (nao abrem navegador nem acessam a Amazon de verdade).
 
 ## Solucao de Problemas
 
